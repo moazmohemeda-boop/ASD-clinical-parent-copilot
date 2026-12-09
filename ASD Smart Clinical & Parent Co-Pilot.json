@@ -1,0 +1,1906 @@
+{
+  "name": "ASD Smart Clinical & Parent Co-Pilot",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": [
+          "message",
+          "callback_query"
+        ],
+        "additionalFields": {}
+      },
+      "id": "47c75620-5da0-41c0-997e-847892535380",
+      "name": "Telegram Trigger",
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        16,
+        816
+      ],
+      "webhookId": "c91cbfbb-6870-4550-ac42-eaf7b38bdb6a",
+      "credentials": {
+        "telegramApi": {
+          "id": "FKM6LPf566Q4TSxo",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "b86bb420-2397-46fb-8cb0-383c05aef595",
+              "name": "gemini_model",
+              "value": "gemini-3.5-flash-lite",
+              "type": "string"
+            },
+            {
+              "id": "16655cae-5701-4f15-b4d1-93a267ed1bd2",
+              "name": "sheet_id",
+              "value": "1q1IGjcqqWKUpVCUoYOeT1W8tMum3l7C9bsWqXgpuIwY",
+              "type": "string"
+            },
+            {
+              "id": "63764dc4-de4b-4769-ad06-13365372d424",
+              "name": "profile_sheet_name",
+              "value": "Child_Profiles",
+              "type": "string"
+            },
+            {
+              "id": "cd069696-00f4-438b-8c04-8c707cbe1c82",
+              "name": "log_sheet_name",
+              "value": "Follow_Up_Log",
+              "type": "string"
+            },
+            {
+              "id": "dc498974-9903-4670-b273-b844b8de1db4",
+              "name": "specialist_chat_id",
+              "value": "5832725698",
+              "type": "string"
+            },
+            {
+              "id": "1020b94e-7e97-4be8-b686-7346eb6b648c",
+              "name": "specialist_email",
+              "value": "moazmohemeda@gmail.com",
+              "type": "string"
+            },
+            {
+              "id": "094e8fb5-4ad8-4ec6-936a-9e3195ec06b5",
+              "name": "fail_threshold",
+              "value": 2,
+              "type": "number"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "aac91404-e307-463a-8201-d78e1cc2e213",
+      "name": "Workflow Config",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        240,
+        816
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "1cd900a0-bcfc-4964-8733-4ea9121cd72d",
+              "leftValue": "={{ $json.callback_query !== undefined }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "0c11f077-e8f5-4d56-b423-8bbb0dcd789f",
+      "name": "Is Callback Query?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        464,
+        816
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst u = $input.first().json;\nconst m = u.message || {};\nlet input_type = 'unsupported', text = '', file_id = '', valid = false;\n\nif (m.voice) { input_type = 'voice'; file_id = m.voice.file_id; valid = true; text = (m.caption || '').trim(); }\nelse if (m.audio) { input_type = 'audio'; file_id = m.audio.file_id; valid = true; text = (m.caption || '').trim(); }\nelse if (Array.isArray(m.photo) && m.photo.length) { input_type = 'photo'; file_id = m.photo[m.photo.length - 1].file_id; valid = true; text = (m.caption || '').trim(); }\nelse if (typeof m.text === 'string') {\n  input_type = 'text';\n  text = m.text.trim();\n  const meaningful = (text.match(/[\\p{L}\\p{N}]/gu) || []).length;\n  valid = meaningful >= 2 && !text.startsWith('/');\n}\n\nreturn [{ json: {\n  valid, input_type, text, file_id,\n  chat_id: m.chat ? m.chat.id : null,\n  message_id: m.message_id || null,\n  first_name: (m.from && m.from.first_name) || '',\n  sent_at: new Date().toISOString()\n}}];\n"
+      },
+      "id": "25463c99-ddfa-44f9-960a-5c17b0dda401",
+      "name": "Validate Input",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        704,
+        624
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "2ed8e9f9-3c46-47e0-b07a-9910df462f43",
+              "leftValue": "={{ $json.valid }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "a2075c48-c3c9-4d1c-a579-f1173852d823",
+      "name": "Is Input Valid?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        928,
+        624
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Validate Input').first().json.chat_id }}",
+        "text": "أهلاً بيك 🌿 مقدرتش أفهم رسالتك. ممكن تكتبلي اللي حصل مع الطفل بجملة أو اتنين، أو تبعتلي رسالة صوتية أو صورة للموقف؟",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "ca3a7ef9-bb79-4db6-b041-bcfe4919a633",
+      "name": "Send Clarification Request",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1152,
+        416
+      ],
+      "webhookId": "7b0494bb-e598-485f-bd01-c39e4861837b",
+      "credentials": {
+        "telegramApi": {
+          "id": "FKM6LPf566Q4TSxo",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $('Workflow Config').first().json.sheet_id }}",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "={{ $('Workflow Config').first().json.profile_sheet_name }}",
+          "mode": "name"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "parent_chat_id",
+              "lookupValue": "={{ $('Validate Input').first().json.chat_id }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "b2cb1f53-91d8-442f-bd22-eaa53374a926",
+      "name": "Get Child Profile",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1136,
+        624
+      ],
+      "alwaysOutputData": true,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "7ax9ZKpiXYdcYrZx",
+          "name": "Google Sheets account"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "53a491d5-6c82-4e0d-a81b-2d3a47f8322e",
+              "leftValue": "={{ $json.child_id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "b300a2eb-5738-47dc-be25-e755ecee8117",
+      "name": "Child Profile Found?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1360,
+        624
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Validate Input').first().json.chat_id }}",
+        "text": "={{ 'مقدرتش ألاقي ملف طفل مرتبط بحسابك لسه 🙏 اطلب من الأخصائي يسجّل الرقم ده في ملف الطفل: ' + $('Validate Input').first().json.chat_id }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "f1998f36-a4d1-4882-a10e-6bba9875b8fb",
+      "name": "Send Registration Prompt",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1584,
+        416
+      ],
+      "webhookId": "1d313b40-8fa5-4b29-b7e3-b973a8feab56",
+      "credentials": {
+        "telegramApi": {
+          "id": "FKM6LPf566Q4TSxo",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c2b4f7c7-1c56-4b44-82ff-65940f58c35a",
+              "leftValue": "={{ $('Validate Input').first().json.file_id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "b5f0c9e9-ee79-47bf-ba2d-9931d69bcba7",
+      "name": "Has Media?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1584,
+        624
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "file",
+        "fileId": "={{ $('Validate Input').first().json.file_id }}",
+        "additionalFields": {}
+      },
+      "id": "4b383a00-a7c1-4b6f-8b81-b89bd8bddb97",
+      "name": "Download Telegram Media",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1808,
+        480
+      ],
+      "webhookId": "0eed43e0-778c-470d-b289-507c148955f8",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "credentials": {
+        "telegramApi": {
+          "id": "FKM6LPf566Q4TSxo",
+          "name": "Telegram account"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst v = $('Validate Input').first().json;\nconst p = $('Get Child Profile').first().json;\n\nconst SYSTEM_PROMPT = \"You are a supportive clinical co-pilot for parents of children with Autism Spectrum Disorder (ASD), working under a human specialist. Analyse the situation using Applied Behavior Analysis (ABA) principles: Antecedent-Behavior-Consequence (ABC) reasoning and the likely function of the behavior (attention, escape/avoidance, access to tangible, sensory/automatic). Use the child's profile (known triggers, sensory profile, calming strategies, current therapy goals) when relevant. STRICT RULES: never recommend or discuss medication or dosages; never give a final diagnosis; never identify people from their faces; if you are unsure, say so. If the media is audio, transcribe the key points mentally and analyse them; if it is an image, describe only what is relevant to the child's behavior or safety. SEVERITY: Low = mild, manageable, no risk. Medium = distressing or disruptive, needs structured support, no immediate danger. Critical = any risk of injury or self-injury, aggression causing harm, elopement/danger outside, choking/swallowing objects, seizure-like events, loss of consciousness, breathing problems, or any medical emergency. OUTPUT LANGUAGE: parent_advice must be in warm, calm Egyptian Arabic, at most about 120 words, 3-5 short practical steps, reassuring and non-judgmental. If severity is Critical, parent_advice must first tell the parent to ensure the child's safety and call emergency services/the specialist immediately. summary and trigger: short Arabic. doctor_alert: concise clinical note for the specialist in ABC format (Arabic with English clinical terms is fine). Return ONLY JSON matching the schema.\";\n\nconst profileText = [\n  'Child name: ' + (p.child_name || 'unknown'),\n  'Age: ' + (p.age || 'unknown'),\n  'ASD support level: ' + (p.asd_level || 'unknown'),\n  'Communication level: ' + (p.communication_level || 'unknown'),\n  'Known triggers: ' + (p.known_triggers || 'none recorded'),\n  'Sensory profile: ' + (p.sensory_profile || 'none recorded'),\n  'Calming strategies that worked before: ' + (p.calming_strategies || 'none recorded'),\n  'Current ABA goals / therapy plan: ' + (p.therapy_plan || 'none recorded'),\n  'Specialist notes: ' + (p.specialist_notes || 'none')\n].join('\\n');\n\nlet userText = v.text;\nif (!userText && (v.input_type === 'voice' || v.input_type === 'audio')) userText = 'Voice message from the parent describing a situation with the child. Listen carefully and analyse it.';\nif (!userText && v.input_type === 'photo') userText = 'Photo sent by the parent showing a situation related to the child. Analyse it.';\n\nconst parts = [{ text: 'CHILD PROFILE:\\n' + profileText + '\\n\\nPARENT MESSAGE (' + v.input_type + '):\\n' + userText }];\n\nconst bin = $input.first().binary;\nif (v.file_id && bin && bin.data) {\n  const buf = await this.helpers.getBinaryDataBuffer(0, 'data');\n  const mime = v.input_type === 'photo' ? 'image/jpeg' : (v.input_type === 'voice' ? 'audio/ogg' : (bin.data.mimeType || 'audio/mpeg'));\n  parts.push({ inlineData: { mimeType: mime, data: buf.toString('base64') } });\n}\n\nconst gemini_body = {\n  systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },\n  contents: [{ role: 'user', parts }],\n  generationConfig: {\n    temperature: 0.4,\n    responseMimeType: 'application/json',\n    responseSchema: {\n      type: 'OBJECT',\n      properties: {\n        summary: { type: 'STRING' },\n        trigger: { type: 'STRING' },\n        severity: { type: 'STRING', enum: ['Low', 'Medium', 'Critical'] },\n        parent_advice: { type: 'STRING' },\n        doctor_alert: { type: 'STRING' }\n      },\n      required: ['summary', 'trigger', 'severity', 'parent_advice', 'doctor_alert']\n    }\n  }\n};\nreturn [{ json: { gemini_body } }];\n"
+      },
+      "id": "562bebdb-22df-4cdc-81ee-d37d89b3b716",
+      "name": "Build Gemini Request",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2016,
+        624
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://generativelanguage.googleapis.com/v1beta/models/{{ $('Workflow Config').first().json.gemini_model }}:generateContent",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googlePalmApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.gemini_body) }}",
+        "options": {
+          "timeout": 90000
+        }
+      },
+      "id": "3e89ebad-752a-47b8-aa5b-e52e804ab032",
+      "name": "Gemini Analyze Situation",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2240,
+        624
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "credentials": {
+        "googlePalmApi": {
+          "id": "aj1Mz3SPITsDd21h",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Validate Input').first().json.chat_id }}",
+        "text": "عذرًا، حصلت مشكلة تقنية مؤقتة وأنا بحلل رسالتك 🙏 حاول تبعتها تاني بعد دقيقة. ولو الموضوع عاجل أو في خطر على الطفل، كلّم الأخصائي أو الإسعاف (123) فورًا.",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "c97ba16f-1a70-468a-b9c8-95a2dd640555",
+      "name": "Send Apology (Message Path)",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2176,
+        832
+      ],
+      "webhookId": "6e08d395-2add-4c76-86ed-7a83055d84b6",
+      "credentials": {
+        "telegramApi": {
+          "id": "FKM6LPf566Q4TSxo",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst v = $('Validate Input').first().json;\nconst p = $('Get Child Profile').first().json;\n\nlet out = null;\ntry {\n  const raw = ($json.candidates?.[0]?.content?.parts || []).map(x => x.text || '').join('');\n  out = JSON.parse(raw.replace(/```json|```/g, '').trim());\n} catch (e) { out = null; }\n\nlet fallback = false;\nif (!out || !out.parent_advice) {\n  fallback = true;\n  out = {\n    summary: 'تعذر التحليل التلقائي للرسالة',\n    trigger: 'غير محدد',\n    severity: 'Medium',\n    parent_advice: 'حافظ على هدوئك وأبعد الطفل عن أي مصدر إزعاج أو خطر، وخليه في مكان آمن وهادي. لو الموقف استمر أو حسيت بخطر، كلّم الأخصائي فورًا.',\n    doctor_alert: 'Automatic AI analysis failed. Please review the parent message manually: ' + (v.text || '[' + v.input_type + ']')\n  };\n}\nif (!['Low', 'Medium', 'Critical'].includes(out.severity)) out.severity = 'Medium';\n\n// Safety net: dangerous keywords always escalate to Critical\nconst danger = /(تشنج|إغماء|اغماء|اختنق|اختناق|ابتلع|بلع|نزيف|ينزف|زرقان|مش بيتنفس|بيخبط دماغه|يضرب راسه|يؤذي نفسه|بيأذي نفسه|هرب|خرج للشارع|حرق|حروق)/;\nif (danger.test(v.text || '')) out.severity = 'Critical';\n\nreturn [{ json: {\n  incident_id: v.chat_id + '-' + Date.now(),\n  timestamp: new Date().toISOString(),\n  chat_id: v.chat_id,\n  child_id: p.child_id || '',\n  child_name: p.child_name || '',\n  input_type: v.input_type,\n  parent_message: v.text || ('[' + v.input_type + ']'),\n  summary: out.summary,\n  trigger: out.trigger,\n  severity: out.severity,\n  parent_advice: out.parent_advice,\n  doctor_alert: out.doctor_alert,\n  fallback\n}}];\n"
+      },
+      "id": "383e2c69-86cf-4790-a2b7-1c578382c3fb",
+      "name": "Parse Gemini Output",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2464,
+        624
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $('Workflow Config').first().json.sheet_id }}",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "={{ $('Workflow Config').first().json.log_sheet_name }}",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "d31a7b27-025b-4c04-b0c2-4cfe0fa112be",
+      "name": "Log Incident to Sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        2688,
+        624
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "7ax9ZKpiXYdcYrZx",
+          "name": "Google Sheets account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Parse Gemini Output').first().json.chat_id }}",
+        "text": "={{ '📝 ملخص الموقف:\\n' + $('Parse Gemini Output').first().json.summary + '\\n\\n🔍 المحفز المحتمل:\\n' + $('Parse Gemini Output').first().json.trigger + '\\n\\n💡 نصيحة سريعة:\\n' + $('Parse Gemini Output').first().json.parent_advice + ($('Parse Gemini Output').first().json.severity === 'Critical' ? '\\n\\n🚨 الحالة تستدعي انتباه فوري — تم إبلاغ الأخصائي. ولو في خطر على سلامة الطفل اتصل بالإسعاف (123) فورًا.' : '') + '\\n\\n⚠️ دي إرشادات مساعدة وليست تشخيصًا ولا بديلًا عن رأي الأخصائي.\\n\\nجرّبت النصيحة؟ اختار:' }}",
+        "replyMarkup": "inlineKeyboard",
+        "inlineKeyboard": {
+          "rows": [
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "✅ هدّى / نفع",
+                    "additionalFields": {
+                      "callback_data": "={{ 'helped|' + $('Parse Gemini Output').first().json.incident_id }}"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "❌ لسه مستمر / منفعش",
+                    "additionalFields": {
+                      "callback_data": "={{ 'failed|' + $('Parse Gemini Output').first().json.incident_id }}"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "54cefe7f-0a26-43e7-a03c-5b18c29cc115",
+      "name": "Send Advice with Feedback Buttons",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2896,
+        624
+      ],
+      "webhookId": "5f513fea-d7db-46b6-8690-8538b1079999",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "credentials": {
+        "telegramApi": {
+          "id": "FKM6LPf566Q4TSxo",
+          "name": "Telegram account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "28a5357d-f865-4243-8924-df3d95ae479f",
+              "leftValue": "={{ $('Parse Gemini Output').first().json.severity }}",
+              "rightValue": "Critical",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "706edca1-b484-42df-9faf-56686c656eb6",
+      "name": "Is Critical?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        3120,
+        624
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst d = $('Parse Gemini Output').first().json;\nconst p = $('Get Child Profile').first().json;\nconst cfg = $('Workflow Config').first().json;\nconst text = [\n  '🚨 تنبيه عاجل — حالة حرجة',\n  'الطفل: ' + d.child_name + ' (ID: ' + d.child_id + ')',\n  'الوقت: ' + d.timestamp,\n  'رقم الواقعة: ' + d.incident_id,\n  '',\n  'الملخص: ' + d.summary,\n  'المحفز المحتمل: ' + d.trigger,\n  '',\n  'الملخص الطبي:',\n  d.doctor_alert,\n  '',\n  'رسالة ولي الأمر: ' + d.parent_message,\n  'Telegram Chat ID لولي الأمر: ' + d.chat_id\n].join('\\n');\nreturn [{ json: {\n  alert_text: text,\n  alert_subject: '[URGENT] ASD Co-Pilot - ' + d.child_name + ' - Critical incident',\n  specialist_chat_id: p.specialist_chat_id || cfg.specialist_chat_id,\n  specialist_email: p.specialist_email || cfg.specialist_email\n}}];\n"
+      },
+      "id": "95ffd052-16dc-49e5-baa4-bc75a43b26a9",
+      "name": "Prepare Critical Alert",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3344,
+        528
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.specialist_chat_id }}",
+        "text": "={{ $json.alert_text }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "b73912de-0eb0-44a9-a16b-18e945faed2e",
+      "name": "Send Specialist Alert - Telegram",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        3600,
+        928
+      ],
+      "webhookId": "8ca524dc-f5ee-4c96-84e4-c646881df97a",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "credentials": {
+        "telegramApi": {
+          "id": "FKM6LPf566Q4TSxo",
+          "name": "Telegram account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.specialist_email }}",
+        "subject": "={{ $json.alert_subject }}",
+        "emailType": "text",
+        "message": "={{ $json.alert_text }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "4211a8c5-6fa2-46f6-80ca-d3c073104410",
+      "name": "Send Specialist Alert - Gmail",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        3584,
+        1120
+      ],
+      "webhookId": "67527de1-d659-4b81-a31c-597a8ccd6536",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "Brx9Iv81MPqR1qmF",
+          "name": "Gmail account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "resource": "callback",
+        "queryId": "={{ $json.callback_query.id }}",
+        "additionalFields": {
+          "text": "تم استلام ردك ✅"
+        }
+      },
+      "id": "81cec508-d320-42c3-bdb9-5a0cdc12858f",
+      "name": "Answer Callback Query",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        704,
+        1328
+      ],
+      "webhookId": "9c34dd90-9661-4805-a804-d95d4423dd89",
+      "credentials": {
+        "telegramApi": {
+          "id": "FKM6LPf566Q4TSxo",
+          "name": "Telegram account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst cb = $('Telegram Trigger').first().json.callback_query;\nconst parts = (cb.data || '').split('|');\nconst action = parts[0];\nconst incident_id = parts.slice(1).join('|');\nreturn [{ json: {\n  action, incident_id,\n  chat_id: (cb.message && cb.message.chat && cb.message.chat.id) || cb.from.id,\n  message_id: cb.message ? cb.message.message_id : null,\n  callback_id: cb.id\n}}];\n"
+      },
+      "id": "598bfbaa-2793-43c9-85ed-a5c6db6ad3ca",
+      "name": "Parse Callback Data",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        928,
+        1328
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "904d0d04-9e14-44c1-9b8f-a49ebc1d7abc",
+                    "leftValue": "={{ $json.action }}",
+                    "rightValue": "helped",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "69b0e8fa-9b30-4440-9f96-697f6a7a26fc",
+                    "leftValue": "={{ $json.action }}",
+                    "rightValue": "failed",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "2df1ace5-319b-4789-8f51-fdf4bca3281c",
+      "name": "Route Callback Action",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        1136,
+        1328
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $('Workflow Config').first().json.sheet_id }}",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "={{ $('Workflow Config').first().json.log_sheet_name }}",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "incident_id": "={{ $('Parse Callback Data').first().json.incident_id }}",
+            "status": "Resolved - Intervention Worked",
+            "resolved_at": "={{ $now.toISO() }}",
+            "last_updated": "={{ $now.toISO() }}"
+          },
+          "matchingColumns": [
+            "incident_id"
+          ],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "96d453e4-bb4c-4f00-ba4a-8d7539ad8ed6",
+      "name": "Mark Intervention Succeeded",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1360,
+        1184
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "7ax9ZKpiXYdcYrZx",
+          "name": "Google Sheets account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Parse Callback Data').first().json.chat_id }}",
+        "text": "تمام جدًا 🎉 شغل ممتاز منك! هدوءك وثباتك فارقوا مع الطفل. كمّل بنفس الأسلوب، ولو احتجت أي حاجة أنا موجود.",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "02afa99a-b643-4688-b67b-3f56c8f16525",
+      "name": "Send Encouragement",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1584,
+        1184
+      ],
+      "webhookId": "e8a96d6a-4310-454c-acb1-5780a3798739",
+      "credentials": {
+        "telegramApi": {
+          "id": "FKM6LPf566Q4TSxo",
+          "name": "Telegram account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $('Workflow Config').first().json.sheet_id }}",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "={{ $('Workflow Config').first().json.log_sheet_name }}",
+          "mode": "name"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "incident_id",
+              "lookupValue": "={{ $('Parse Callback Data').first().json.incident_id }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "e5705083-8c84-4c5d-b922-9391a12d6371",
+      "name": "Get Incident Row",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1360,
+        1456
+      ],
+      "alwaysOutputData": true,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "7ax9ZKpiXYdcYrZx",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst cb = $('Parse Callback Data').first().json;\nconst cfg = $('Workflow Config').first().json;\nconst row = $input.first().json || {};\nconst prev = parseInt(row.fail_count || 0, 10) || 0;\nconst fail_count = prev + 1;\nconst threshold = parseInt(cfg.fail_threshold || 2, 10);\nreturn [{ json: {\n  incident_id: cb.incident_id,\n  chat_id: cb.chat_id,\n  fail_count,\n  escalate: fail_count >= threshold,\n  status: fail_count === 1 ? 'Failed - Plan A' : 'Failed - Plan B',\n  row_found: !!row.incident_id,\n  child_name: row.child_name || '',\n  child_id: row.child_id || '',\n  summary: row.summary || '',\n  trigger: row.trigger || '',\n  doctor_alert: row.doctor_alert || '',\n  previous_advice: row.parent_advice || '',\n  previous_plan_b: row.plan_b_advice || ''\n}}];\n"
+      },
+      "id": "b52596a6-d127-4ae6-a77a-5d365eec8499",
+      "name": "Compute Fail State",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1584,
+        1456
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $('Workflow Config').first().json.sheet_id }}",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "={{ $('Workflow Config').first().json.log_sheet_name }}",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "incident_id": "={{ $('Compute Fail State').first().json.incident_id }}",
+            "status": "={{ $('Compute Fail State').first().json.status }}",
+            "fail_count": "={{ String($('Compute Fail State').first().json.fail_count) }}",
+            "specialist_alerted": "={{ $('Compute Fail State').first().json.escalate ? 'Yes' : 'No' }}",
+            "last_updated": "={{ $now.toISO() }}"
+          },
+          "matchingColumns": [
+            "incident_id"
+          ],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "060ce6a5-24a1-4710-81d5-0dba22b3ae05",
+      "name": "Mark Intervention Failed",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1808,
+        1456
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "7ax9ZKpiXYdcYrZx",
+          "name": "Google Sheets account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $('Workflow Config').first().json.sheet_id }}",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "={{ $('Workflow Config').first().json.profile_sheet_name }}",
+          "mode": "name"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "parent_chat_id",
+              "lookupValue": "={{ $('Compute Fail State').first().json.chat_id }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "2732dc5f-a001-4ed2-a60d-3f93226b99cf",
+      "name": "Get Child Profile (Callback)",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        2016,
+        1456
+      ],
+      "alwaysOutputData": true,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "7ax9ZKpiXYdcYrZx",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst fs = $('Compute Fail State').first().json;\nconst p = $('Get Child Profile (Callback)').first().json;\nconst SYSTEM_PROMPT = \"You are a supportive clinical co-pilot for parents of children with ASD, using ABA principles. The first intervention (Plan A) did NOT work and the behavior is continuing. Propose a DIFFERENT Plan B: change the strategy (e.g. reduce demands, sensory regulation, environment change, visual supports, functional communication, redirection) rather than repeating Plan A. RULES: no medication or dosage advice, no final diagnosis. Prioritise the child's safety; if the situation sounds dangerous, tell the parent to contact the specialist or emergency services now. plan_b_advice must be in warm, calm Egyptian Arabic, at most about 120 words, 3-5 short practical steps. doctor_note: one or two lines for the specialist explaining what was tried and failed. Return ONLY JSON.\";\nconst text = [\n  'CHILD PROFILE:',\n  'Name: ' + (p.child_name || fs.child_name || 'unknown'),\n  'Age: ' + (p.age || 'unknown'),\n  'ASD support level: ' + (p.asd_level || 'unknown'),\n  'Communication level: ' + (p.communication_level || 'unknown'),\n  'Known triggers: ' + (p.known_triggers || 'none recorded'),\n  'Sensory profile: ' + (p.sensory_profile || 'none recorded'),\n  'Calming strategies that worked before: ' + (p.calming_strategies || 'none recorded'),\n  'Current ABA goals / therapy plan: ' + (p.therapy_plan || 'none recorded'),\n  '',\n  'INCIDENT SUMMARY: ' + fs.summary,\n  'LIKELY TRIGGER: ' + fs.trigger,\n  'PREVIOUS ADVICE (Plan A, failed): ' + fs.previous_advice,\n  fs.previous_plan_b ? 'PREVIOUS PLAN B (also failed): ' + fs.previous_plan_b : '',\n  'Failure count: ' + fs.fail_count\n].join('\\n');\nconst gemini_body = {\n  systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },\n  contents: [{ role: 'user', parts: [{ text }] }],\n  generationConfig: {\n    temperature: 0.5,\n    responseMimeType: 'application/json',\n    responseSchema: {\n      type: 'OBJECT',\n      properties: { plan_b_advice: { type: 'STRING' }, doctor_note: { type: 'STRING' } },\n      required: ['plan_b_advice', 'doctor_note']\n    }\n  }\n};\nreturn [{ json: { gemini_body } }];\n"
+      },
+      "id": "9777e36c-2caa-445e-8de3-18036a02c38d",
+      "name": "Build Plan B Request",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2240,
+        1456
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://generativelanguage.googleapis.com/v1beta/models/{{ $('Workflow Config').first().json.gemini_model }}:generateContent",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googlePalmApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.gemini_body) }}",
+        "options": {
+          "timeout": 90000
+        }
+      },
+      "id": "9ab5513f-a290-4b89-8d2d-2cd16f59fcb6",
+      "name": "Gemini Generate Plan B",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2464,
+        1456
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "credentials": {
+        "googlePalmApi": {
+          "id": "aj1Mz3SPITsDd21h",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Parse Callback Data').first().json.chat_id }}",
+        "text": "عذرًا، مقدرتش أجهز الخطة البديلة دلوقتي بسبب مشكلة تقنية 🙏 لو الموقف لسه مستمر، كلّم الأخصائي مباشرة، ولو في خطر على الطفل اتصل بالإسعاف (123) فورًا.",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "3df01471-caf2-4ac6-9cae-21f10c510a59",
+      "name": "Send Apology (Callback Path)",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2464,
+        1680
+      ],
+      "webhookId": "d40e4f90-8856-43f4-94df-03bc25ea1705",
+      "credentials": {
+        "telegramApi": {
+          "id": "FKM6LPf566Q4TSxo",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst fs = $('Compute Fail State').first().json;\nlet out = null;\ntry {\n  const raw = ($json.candidates?.[0]?.content?.parts || []).map(x => x.text || '').join('');\n  out = JSON.parse(raw.replace(/```json|```/g, '').trim());\n} catch (e) { out = null; }\nif (!out || !out.plan_b_advice) {\n  out = {\n    plan_b_advice: 'جرّب تقلل المثيرات حوالين الطفل (صوت، ضوء، زحمة)، وخليه في مكان هادي وآمن، وكلّمه بجمل قصيرة وصوت هادي، وقدّم له اختيار بسيط أو أداة تهدئة بيحبها. ولو لسه مستمر كلّم الأخصائي.',\n    doctor_note: 'Plan B generation returned an invalid format; a generic safe fallback was sent. Please follow up.'\n  };\n}\nreturn [{ json: { incident_id: fs.incident_id, chat_id: fs.chat_id, fail_count: fs.fail_count, plan_b_advice: out.plan_b_advice, doctor_note: out.doctor_note } }];\n"
+      },
+      "id": "3fc27003-f1f4-49f3-9141-9dc2e354a262",
+      "name": "Parse Plan B",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2688,
+        1456
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $('Workflow Config').first().json.sheet_id }}",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "={{ $('Workflow Config').first().json.log_sheet_name }}",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "incident_id": "={{ $('Parse Plan B').first().json.incident_id }}",
+            "plan_b_advice": "={{ $('Parse Plan B').first().json.plan_b_advice }}",
+            "last_updated": "={{ $now.toISO() }}"
+          },
+          "matchingColumns": [
+            "incident_id"
+          ],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "96a363b7-db03-471b-9ae0-25097f6f2cf9",
+      "name": "Save Plan B to Sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        2896,
+        1456
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "7ax9ZKpiXYdcYrZx",
+          "name": "Google Sheets account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Parse Plan B').first().json.chat_id }}",
+        "text": "={{ '🔄 ولا يهمك، نجرّب خطة بديلة (Plan B):\\n\\n' + $('Parse Plan B').first().json.plan_b_advice + '\\n\\n⚠️ دي إرشادات مساعدة وليست تشخيصًا ولا بديلًا عن رأي الأخصائي.\\n\\nالخطة دي نفعت؟' }}",
+        "replyMarkup": "inlineKeyboard",
+        "inlineKeyboard": {
+          "rows": [
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "✅ هدّى / نفع",
+                    "additionalFields": {
+                      "callback_data": "={{ 'helped|' + $('Parse Plan B').first().json.incident_id }}"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "❌ لسه مستمر / منفعش",
+                    "additionalFields": {
+                      "callback_data": "={{ 'failed|' + $('Parse Plan B').first().json.incident_id }}"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "c3307c24-3fa0-4a61-8ece-8f29a6d34f37",
+      "name": "Send Plan B with Feedback Buttons",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        3120,
+        1456
+      ],
+      "webhookId": "69ecfd71-06b2-43c0-ad50-1d8f7cdd0b57",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "credentials": {
+        "telegramApi": {
+          "id": "FKM6LPf566Q4TSxo",
+          "name": "Telegram account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "601e8ecc-40eb-4381-a3e5-4da1882785c0",
+              "leftValue": "={{ $('Compute Fail State').first().json.escalate }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "e502cda4-a249-4f0a-afa2-c02a0b582ae9",
+      "name": "Needs Escalation?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        3344,
+        1456
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst fs = $('Compute Fail State').first().json;\nconst pb = $('Parse Plan B').first().json;\nconst p = $('Get Child Profile (Callback)').first().json;\nconst cfg = $('Workflow Config').first().json;\nconst text = [\n  '⚠️ تنبيه: فشل متكرر للتدخل السلوكي',\n  'الطفل: ' + (p.child_name || fs.child_name) + ' (ID: ' + (p.child_id || fs.child_id) + ')',\n  'رقم الواقعة: ' + fs.incident_id,\n  'عدد مرات الفشل: ' + fs.fail_count,\n  '',\n  'الملخص: ' + fs.summary,\n  'المحفز المحتمل: ' + fs.trigger,\n  '',\n  'التدخل الأول (فشل): ' + fs.previous_advice,\n  'الخطة البديلة المرسلة: ' + pb.plan_b_advice,\n  'ملاحظة للأخصائي: ' + pb.doctor_note,\n  '',\n  'Telegram Chat ID لولي الأمر: ' + fs.chat_id\n].join('\\n');\nreturn [{ json: {\n  alert_text: text,\n  alert_subject: '[ALERT] ASD Co-Pilot - ' + (p.child_name || fs.child_name) + ' - Repeated intervention failure',\n  specialist_chat_id: p.specialist_chat_id || cfg.specialist_chat_id,\n  specialist_email: p.specialist_email || cfg.specialist_email\n}}];\n"
+      },
+      "id": "b0127531-d0b2-4e8c-b51c-47e28c2a5ecc",
+      "name": "Prepare Repeated Failure Alert",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3568,
+        1456
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "f8afb002-29d3-4e3d-a17c-d7db4e24fefd",
+      "name": "Error Trigger",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        976,
+        2000
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "YOUR_ADMIN_TELEGRAM_CHAT_ID",
+        "text": "={{ '❌ ASD Co-Pilot workflow error\\nWorkflow: ' + $json.workflow.name + '\\nFailed node: ' + ($json.execution.lastNodeExecuted || 'n/a') + '\\nMessage: ' + ($json.execution.error ? $json.execution.error.message : 'n/a') + '\\nExecution: ' + ($json.execution.url || 'n/a') }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "caef3818-f6f5-43ab-b05b-d50f9cf732fb",
+      "name": "Notify Admin of Workflow Error",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1440,
+        2000
+      ],
+      "webhookId": "3b1fbae4-24c8-4ccf-9354-c24a471c3dea",
+      "credentials": {
+        "telegramApi": {
+          "id": "FKM6LPf566Q4TSxo",
+          "name": "Telegram account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "content": "# ASD Smart Clinical & Parent Co-Pilot\nTelegram -> Validation -> Child context (Sheets) -> Gemini (ABA analysis, structured JSON) -> Log -> Parent advice + feedback buttons -> Critical escalation.\n\n**Setup:** 1) Create the 2 Google Sheets tabs (Child_Profiles, Follow_Up_Log). 2) Edit the `Workflow Config` node (sheet id, specialist chat id/email, model). 3) Attach credentials: Telegram, Google Sheets, Gmail, Google Gemini (PaLM) API. 4) Set Workflow Settings -> Error Workflow = this workflow. 5) Activate.\n\nNo real keys are stored in this file.",
+        "height": 300,
+        "width": 900,
+        "color": 7
+      },
+      "id": "174c0b4b-9741-431f-be31-e3db2dda525d",
+      "name": "Sticky Note 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Stage 1 - Trigger & Config\nTelegram Trigger receives messages AND inline-button presses (callback_query). `Workflow Config` holds all editable settings in one place.",
+        "height": 100,
+        "width": 520,
+        "color": 4
+      },
+      "id": "e8100087-ecb1-45fb-b97a-b7ef7232669b",
+      "name": "Sticky Note 2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        688
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Stage 2 - Input Validation\nRejects empty / symbols-only / unsupported messages and slash commands with a polite clarification request, then stops. Text, voice, audio and photo are accepted.",
+        "height": 116,
+        "width": 480,
+        "color": 3
+      },
+      "id": "66ee7fc9-5ff2-4da9-86a3-6b2f1eb61e02",
+      "name": "Sticky Note 3",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        528,
+        448
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Stage 3 - Child Context (RAG)\nReads the child's profile and therapy plan from the Child_Profiles sheet by the parent's Telegram chat id. Unregistered users get a registration prompt.",
+        "height": 100,
+        "width": 480,
+        "color": 5
+      },
+      "id": "3e2f983a-0281-47f4-9162-d6d64f05d3e9",
+      "name": "Sticky Note 4",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1120,
+        272
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Stage 4 - Gemini Multimodal Analysis\nText / voice / photo + child profile -> Gemini generateContent with a response schema (structured JSON: summary, trigger, severity, parent_advice, doctor_alert). A keyword safety net can only RAISE severity to Critical. Retries x3; on failure -> apology path.",
+        "height": 132,
+        "width": 620,
+        "color": 6
+      },
+      "id": "90bfb679-5dcd-4f73-866b-873966b5bbd7",
+      "name": "Sticky Note 5",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2416,
+        832
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Stage 5 - Routing & Triage\nLog incident in Follow_Up_Log -> send advice with 2 inline buttons -> IF severity == Critical -> urgent Telegram + Gmail alert to the child's specialist (falls back to the default one in Config).",
+        "height": 100,
+        "width": 760,
+        "color": 2
+      },
+      "id": "76f2d3db-b380-4bb3-a0e4-328e0de73a85",
+      "name": "Sticky Note 6",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2912,
+        384
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Callback Handling\n'helped|<incident_id>' -> mark resolved + encouragement.\n'failed|<incident_id>' -> increment fail_count -> Gemini Plan B -> send Plan B with buttons again -> if fail_count >= threshold (Config) alert the specialist.",
+        "height": 110,
+        "width": 760,
+        "color": 4
+      },
+      "id": "0ca4088d-bcf9-4828-9dae-904a9733b795",
+      "name": "Sticky Note 7",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        528,
+        1552
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Error Handling & Security\nExternal nodes use Retry On Fail (3x). Gemini / profile lookup / media download use the error output -> polite apology. Logging and alert nodes use Continue On Fail so a Sheets outage never blocks an urgent alert. All secrets live in n8n Credentials only. Bot gives no medication advice or final diagnosis.",
+        "height": 420,
+        "width": 984,
+        "color": 3
+      },
+      "id": "192104e8-2391-4e5d-94fd-ae979314fbf5",
+      "name": "Sticky Note 8",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        800,
+        1808
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "c7f58704-ebca-4409-aa0d-4fbe97102728",
+              "leftValue": "={{ $('Validate Input').first().json.text || $('Validate Input').first().json.caption || '' }}",
+              "rightValue": "توحد",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        2032,
+        432
+      ],
+      "id": "8a689f5e-cfb4-4189-a8dc-593d988f6860",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://formula-strong-obtaining-portfolio.trycloudflare.com/predict",
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "parameterType": "formBinaryData",
+              "name": "file",
+              "inputDataFieldName": "data"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        2480,
+        368
+      ],
+      "id": "961d15a1-8951-4e3b-97ac-21b62edd8726",
+      "name": "HTTP Request1"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').first().json.message?.chat?.id ?? $('Telegram Trigger').first().json.callback_query?.message?.chat?.id }}",
+        "text": "={{ $json.label }} (نسبة الاحتمال: {{ ($json.probability * 100).toFixed(1) }}%)  تنويه مهم: هذه نتيجة فحص مبدئي استرشادي وليست تشخيصاً طبياً نهائياً، ويُنصح بمراجعة مختص لتقييم دقيق.",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2704,
+        368
+      ],
+      "id": "bdf177e2-3285-4fc9-a8f2-8fa746aeffa4",
+      "name": "Send a text message",
+      "webhookId": "65229c8c-1d9b-49f3-b292-4db4d13a7307",
+      "credentials": {
+        "telegramApi": {
+          "id": "FKM6LPf566Q4TSxo",
+          "name": "Telegram account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "Workflow Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Workflow Config": {
+      "main": [
+        [
+          {
+            "node": "Is Callback Query?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Callback Query?": {
+      "main": [
+        [
+          {
+            "node": "Answer Callback Query",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Validate Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Input": {
+      "main": [
+        [
+          {
+            "node": "Is Input Valid?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Input Valid?": {
+      "main": [
+        [
+          {
+            "node": "Get Child Profile",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send Clarification Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Child Profile": {
+      "main": [
+        [
+          {
+            "node": "Child Profile Found?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send Apology (Message Path)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Child Profile Found?": {
+      "main": [
+        [
+          {
+            "node": "Has Media?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send Registration Prompt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has Media?": {
+      "main": [
+        [
+          {
+            "node": "Download Telegram Media",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Build Gemini Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download Telegram Media": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send Apology (Message Path)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Gemini Request": {
+      "main": [
+        [
+          {
+            "node": "Gemini Analyze Situation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini Analyze Situation": {
+      "main": [
+        [
+          {
+            "node": "Parse Gemini Output",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send Apology (Message Path)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Gemini Output": {
+      "main": [
+        [
+          {
+            "node": "Log Incident to Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log Incident to Sheet": {
+      "main": [
+        [
+          {
+            "node": "Send Advice with Feedback Buttons",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Advice with Feedback Buttons": {
+      "main": [
+        [
+          {
+            "node": "Is Critical?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Critical?": {
+      "main": [
+        [
+          {
+            "node": "Prepare Critical Alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Critical Alert": {
+      "main": [
+        [
+          {
+            "node": "Send Specialist Alert - Telegram",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Send Specialist Alert - Gmail",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Answer Callback Query": {
+      "main": [
+        [
+          {
+            "node": "Parse Callback Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Callback Data": {
+      "main": [
+        [
+          {
+            "node": "Route Callback Action",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route Callback Action": {
+      "main": [
+        [
+          {
+            "node": "Mark Intervention Succeeded",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Get Incident Row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark Intervention Succeeded": {
+      "main": [
+        [
+          {
+            "node": "Send Encouragement",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Incident Row": {
+      "main": [
+        [
+          {
+            "node": "Compute Fail State",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Compute Fail State": {
+      "main": [
+        [
+          {
+            "node": "Mark Intervention Failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark Intervention Failed": {
+      "main": [
+        [
+          {
+            "node": "Get Child Profile (Callback)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Child Profile (Callback)": {
+      "main": [
+        [
+          {
+            "node": "Build Plan B Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Plan B Request": {
+      "main": [
+        [
+          {
+            "node": "Gemini Generate Plan B",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini Generate Plan B": {
+      "main": [
+        [
+          {
+            "node": "Parse Plan B",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send Apology (Callback Path)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Plan B": {
+      "main": [
+        [
+          {
+            "node": "Save Plan B to Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Plan B to Sheet": {
+      "main": [
+        [
+          {
+            "node": "Send Plan B with Feedback Buttons",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Plan B with Feedback Buttons": {
+      "main": [
+        [
+          {
+            "node": "Needs Escalation?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Needs Escalation?": {
+      "main": [
+        [
+          {
+            "node": "Prepare Repeated Failure Alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Repeated Failure Alert": {
+      "main": [
+        [
+          {
+            "node": "Send Specialist Alert - Telegram",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Send Specialist Alert - Gmail",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Error Trigger": {
+      "main": [
+        [
+          {
+            "node": "Notify Admin of Workflow Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Build Gemini Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request1": {
+      "main": [
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "6b6d4cbb-72d1-4b20-8cd2-311aa0296e54",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "25c83e93a92d361b37adac35dc96a689511c7f49d103ecd8459565c38e782903"
+  },
+  "nodeGroups": [],
+  "id": "cvA22fmzsuVZH3Fi",
+  "tags": []
+}
