@@ -203,12 +203,7 @@
           "mode": "name"
         },
         "filtersUI": {
-          "values": [
-            {
-              "lookupColumn": "parent_chat_id",
-              "lookupValue": "={{ $('Validate Input').first().json.chat_id }}"
-            }
-          ]
+          "values": []
         },
         "options": {}
       },
@@ -238,7 +233,7 @@
           "options": {
             "caseSensitive": true,
             "leftValue": "",
-            "typeValidation": "loose",
+            "typeValidation": "strict",
             "version": 2
           },
           "conditions": [
@@ -352,7 +347,7 @@
     },
     {
       "parameters": {
-        "jsCode": "\nconst v = $('Validate Input').first().json;\nconst p = $('Get Child Profile').first().json;\n\nconst SYSTEM_PROMPT = \"You are a supportive clinical co-pilot for parents of children with Autism Spectrum Disorder (ASD), working under a human specialist. Analyse the situation using Applied Behavior Analysis (ABA) principles: Antecedent-Behavior-Consequence (ABC) reasoning and the likely function of the behavior (attention, escape/avoidance, access to tangible, sensory/automatic). Use the child's profile (known triggers, sensory profile, calming strategies, current therapy goals) when relevant. STRICT RULES: never recommend or discuss medication or dosages; never give a final diagnosis; never identify people from their faces; if you are unsure, say so. If the media is audio, transcribe the key points mentally and analyse them; if it is an image, describe only what is relevant to the child's behavior or safety. SEVERITY: Low = mild, manageable, no risk. Medium = distressing or disruptive, needs structured support, no immediate danger. Critical = any risk of injury or self-injury, aggression causing harm, elopement/danger outside, choking/swallowing objects, seizure-like events, loss of consciousness, breathing problems, or any medical emergency. OUTPUT LANGUAGE: parent_advice must be in warm, calm Egyptian Arabic, at most about 120 words, 3-5 short practical steps, reassuring and non-judgmental. If severity is Critical, parent_advice must first tell the parent to ensure the child's safety and call emergency services/the specialist immediately. summary and trigger: short Arabic. doctor_alert: concise clinical note for the specialist in ABC format (Arabic with English clinical terms is fine). Return ONLY JSON matching the schema.\";\n\nconst profileText = [\n  'Child name: ' + (p.child_name || 'unknown'),\n  'Age: ' + (p.age || 'unknown'),\n  'ASD support level: ' + (p.asd_level || 'unknown'),\n  'Communication level: ' + (p.communication_level || 'unknown'),\n  'Known triggers: ' + (p.known_triggers || 'none recorded'),\n  'Sensory profile: ' + (p.sensory_profile || 'none recorded'),\n  'Calming strategies that worked before: ' + (p.calming_strategies || 'none recorded'),\n  'Current ABA goals / therapy plan: ' + (p.therapy_plan || 'none recorded'),\n  'Specialist notes: ' + (p.specialist_notes || 'none')\n].join('\\n');\n\nlet userText = v.text;\nif (!userText && (v.input_type === 'voice' || v.input_type === 'audio')) userText = 'Voice message from the parent describing a situation with the child. Listen carefully and analyse it.';\nif (!userText && v.input_type === 'photo') userText = 'Photo sent by the parent showing a situation related to the child. Analyse it.';\n\nconst parts = [{ text: 'CHILD PROFILE:\\n' + profileText + '\\n\\nPARENT MESSAGE (' + v.input_type + '):\\n' + userText }];\n\nconst bin = $input.first().binary;\nif (v.file_id && bin && bin.data) {\n  const buf = await this.helpers.getBinaryDataBuffer(0, 'data');\n  const mime = v.input_type === 'photo' ? 'image/jpeg' : (v.input_type === 'voice' ? 'audio/ogg' : (bin.data.mimeType || 'audio/mpeg'));\n  parts.push({ inlineData: { mimeType: mime, data: buf.toString('base64') } });\n}\n\nconst gemini_body = {\n  systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },\n  contents: [{ role: 'user', parts }],\n  generationConfig: {\n    temperature: 0.4,\n    responseMimeType: 'application/json',\n    responseSchema: {\n      type: 'OBJECT',\n      properties: {\n        summary: { type: 'STRING' },\n        trigger: { type: 'STRING' },\n        severity: { type: 'STRING', enum: ['Low', 'Medium', 'Critical'] },\n        parent_advice: { type: 'STRING' },\n        doctor_alert: { type: 'STRING' }\n      },\n      required: ['summary', 'trigger', 'severity', 'parent_advice', 'doctor_alert']\n    }\n  }\n};\nreturn [{ json: { gemini_body } }];\n"
+        "jsCode": "const v = $('Validate Input').first().json;\nconst p = $('Code in JavaScript').first().json;\n\nconst SYSTEM_PROMPT = \"You are a supportive clinical co-pilot for parents of children with Autism Spectrum Disorder (ASD), working under a human specialist. Analyse the situation using Applied Behavior Analysis (ABA) principles: Antecedent-Behavior-Consequence (ABC) reasoning and the likely function of the behavior (attention, escape/avoidance, access to tangible, sensory/automatic). Use the child's profile (known triggers, sensory profile, calming strategies, current therapy goals) when relevant. STRICT RULES: never recommend or discuss medication or dosages; never give a final diagnosis; never identify people from their faces; if you are unsure, say so. If the media is audio, transcribe the key points mentally and analyse them; if it is an image, describe only what is relevant to the child's behavior or safety. SEVERITY: Low = mild, manageable, no risk. Medium = distressing or disruptive, needs structured support, no immediate danger. Critical = any risk of injury or self-injury, aggression causing harm, elopement/danger outside, choking/swallowing objects, seizure-like events, loss of consciousness, breathing problems, or any medical emergency. OUTPUT LANGUAGE: parent_advice must be in warm, calm Egyptian Arabic, at most about 120 words, 3-5 short practical steps, reassuring and non-judgmental. If severity is Critical, parent_advice must first tell the parent to ensure the child's safety and call emergency services/the specialist immediately. summary and trigger: short Arabic. doctor_alert: concise clinical note for the specialist in ABC format (Arabic with English clinical terms is fine). Return ONLY JSON matching the schema.\";\n\nconst profileText = [\n  'Child name: ' + (p.child_name || 'unknown'),\n  'Age: ' + (p.age || 'unknown'),\n  'ASD support level: ' + (p.asd_level || 'unknown'),\n  'Communication level: ' + (p.communication_level || 'unknown'),\n  'Known triggers: ' + (p.known_triggers || 'none recorded'),\n  'Sensory profile: ' + (p.sensory_profile || 'none recorded'),\n  'Calming strategies that worked before: ' + (p.calming_strategies || 'none recorded'),\n  'Current ABA goals / therapy plan: ' + (p.therapy_plan || 'none recorded'),\n  'Specialist notes: ' + (p.specialist_notes || 'none')\n].join('\\n');\n\nlet userText = v.text;\nif (!userText && (v.input_type === 'voice' || v.input_type === 'audio')) userText = 'Voice message from the parent describing a situation with the child. Listen carefully and analyse it.';\nif (!userText && v.input_type === 'photo') userText = 'Photo sent by the parent showing a situation related to the child. Analyse it.';\n\nconst parts = [{ text: 'CHILD PROFILE:\\n' + profileText + '\\n\\nPARENT MESSAGE (' + v.input_type + '):\\n' + userText }];\n\nconst bin = $input.first().binary;\nif (v.file_id && bin && bin.data) {\n  const buf = await this.helpers.getBinaryDataBuffer(0, 'data');\n  const mime = v.input_type === 'photo' ? 'image/jpeg' : (v.input_type === 'voice' ? 'audio/ogg' : (bin.data.mimeType || 'audio/mpeg'));\n  parts.push({ inlineData: { mimeType: mime, data: buf.toString('base64') } });\n}\n\nconst gemini_body = {\n  systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },\n  contents: [{ role: 'user', parts }],\n  generationConfig: {\n    temperature: 0.4,\n    responseMimeType: 'application/json',\n    responseSchema: {\n      type: 'OBJECT',\n      properties: {\n        summary: { type: 'STRING' },\n        trigger: { type: 'STRING' },\n        severity: { type: 'STRING', enum: ['Low', 'Medium', 'Critical'] },\n        parent_advice: { type: 'STRING' },\n        doctor_alert: { type: 'STRING' }\n      },\n      required: ['summary', 'trigger', 'severity', 'parent_advice', 'doctor_alert']\n    }\n  }\n};\nreturn [{ json: { gemini_body } }];"
       },
       "id": "562bebdb-22df-4cdc-81ee-d37d89b3b716",
       "name": "Build Gemini Request",
@@ -1387,7 +1382,7 @@
     {
       "parameters": {
         "method": "POST",
-        "url": "https://formula-strong-obtaining-portfolio.trycloudflare.com/predict",
+        "url": "https://vary-buried-nasa-ride.trycloudflare.com/predict",
         "sendBody": true,
         "contentType": "multipart-form-data",
         "bodyParameters": {
@@ -1431,6 +1426,19 @@
           "name": "Telegram account"
         }
       }
+    },
+    {
+      "parameters": {
+        "jsCode": "const validateData = $('Validate Input').first().json;\n\nconst textInput = (validateData.text || validateData.message || validateData.body || '').toString().trim();\nconst firstWord = textInput.split(/\\s+/)[0] || '';\n\nconst rawName = (\n  validateData.childName ||\n  validateData.child_name ||\n  validateData.name ||\n  firstWord ||\n  ''\n).toString().trim();\n\nconst norm = s => (s || '').toString().trim().replace(/\\s+/g, ' ').toLowerCase();\nconst rows = $input.all().map(i => i.json).filter(r => r && Object.keys(r).length > 0);\n\nconst matched = rawName\n  ? rows.find(r =>\n      norm(r.child_name || r.Child_Name || r.Name || r.name || r['اسم الطفل']) === norm(rawName)\n    )\n  : null;\n\nif (matched) {\n  const resolvedChildId = matched.child_id || matched.Child_ID || matched.id || 'CH-SHEET';\n  return [{\n    json: {\n      ...matched,\n      child_id: resolvedChildId\n    }\n  }];\n}\n\nconst finalName = rawName || 'الطفل';\n\nreturn [{\n  json: {\n    child_id: 'DEMO-CHILD-01',\n    child_name: finalName,\n    Name: finalName,\n    age: 6,\n    sensory_triggers: 'أصوات عالية، إضاءة قوية، أو تغير مفاجئ في الروتين',\n    care_guidelines: 'تهدئة المكان، تقليل المثيرات الحسية، وإعطاء تعليمات قصيرة وواضحة',\n    notes: 'بروفايل افتراضي للتجربة العامة من أي حساب — يتم الاعتماد على وصف الموقف الحالي',\n    specialist_email: 'moazmohemeda@gmail.com',\n    is_demo_profile: true\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1248,
+        832
+      ],
+      "id": "7ffaad80-53d5-4273-8b73-761539ef89ce",
+      "name": "Code in JavaScript"
     }
   ],
   "pinData": {},
@@ -1508,7 +1516,7 @@
       "main": [
         [
           {
-            "node": "Child Profile Found?",
+            "node": "Code in JavaScript",
             "type": "main",
             "index": 0
           }
@@ -1888,6 +1896,17 @@
           }
         ]
       ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Child Profile Found?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
   "active": true,
@@ -1895,7 +1914,7 @@
     "executionOrder": "v1",
     "binaryMode": "separate"
   },
-  "versionId": "6b6d4cbb-72d1-4b20-8cd2-311aa0296e54",
+  "versionId": "e2a9328c-cac6-4e28-9161-61a93a651b7a",
   "meta": {
     "templateCredsSetupCompleted": true,
     "instanceId": "25c83e93a92d361b37adac35dc96a689511c7f49d103ecd8459565c38e782903"
